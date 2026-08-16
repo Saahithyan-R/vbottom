@@ -24,6 +24,20 @@ const courseSchema = z.object({
 
 const historySchema = z.object({ date: z.unknown().optional(), status: z.unknown().optional() });
 const placeholders = new Set(["", "-", "--", "null", "undefined", "n/a", "na"]);
+const monthNumbers: Record<string, number> = {
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  may: 4,
+  jun: 5,
+  jul: 6,
+  aug: 7,
+  sep: 8,
+  oct: 9,
+  nov: 10,
+  dec: 11,
+};
 
 function text(value: unknown) {
   if (value === null || value === undefined) return undefined;
@@ -68,6 +82,12 @@ function historyDate(value: unknown) {
   if ((parts = normalized.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/))) {
     const date = new Date(Date.UTC(Number(parts[3]), Number(parts[2]) - 1, Number(parts[1])));
     return Number.isNaN(date.getTime()) || date.getUTCFullYear() !== Number(parts[3]) || date.getUTCMonth() !== Number(parts[2]) - 1 || date.getUTCDate() !== Number(parts[1]) ? null : date;
+  }
+  if ((parts = normalized.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/))) {
+    const month = monthNumbers[parts[2].toLowerCase()];
+    if (month === undefined) return null;
+    const date = new Date(Date.UTC(Number(parts[3]), month, Number(parts[1])));
+    return Number.isNaN(date.getTime()) || date.getUTCFullYear() !== Number(parts[3]) || date.getUTCMonth() !== month || date.getUTCDate() !== Number(parts[1]) ? null : date;
   }
   return null;
 }

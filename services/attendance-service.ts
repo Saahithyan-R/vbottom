@@ -30,25 +30,29 @@ export const attendanceRepository: AttendanceRepository = {
         : await tx.semester.create({ data: { userId, externalId: payload.semesterId, name: payload.semesterName, term, year, source: DataSource.VTOP } });
 
       const syncedCourseKeys: string[] = [];
+      const attendanceIds: string[] = [];
+      const historyRows: Array<{ attendanceId: string; externalId: string; classDate: Date; status: AttendanceStatus; source: DataSource }> = [];
       for (const item of payload.courses) {
         syncedCourseKeys.push(item.externalId);
-        const existingCourse = await tx.course.findFirst({ where: { userId, semesterId: semester.id, externalId: item.externalId } });
         const courseData = { code: item.courseCode, name: item.courseTitle, courseType: item.courseType, category: item.category, ...(item.credits !== undefined ? { credits: item.credits } : {}), facultyName: item.faculty, slot: item.slotName, venue: item.venue, source: DataSource.VTOP };
-        const course = existingCourse
-          ? await tx.course.update({ where: { id: existingCourse.id }, data: courseData })
-          : await tx.course.create({ data: { ...courseData, credits: item.credits ?? 0, userId, semesterId: semester.id, externalId: item.externalId } });
+        const course = await tx.course.upsert({
+          where: { userId_semesterId_externalId: { userId, semesterId: semester.id, externalId: item.externalId } },
+          create: { ...courseData, credits: item.credits ?? 0, userId, semesterId: semester.id, externalId: item.externalId },
+          update: courseData,
+        });
         const attendance = await tx.attendance.upsert({ where: { courseId: course.id }, create: { courseId: course.id, attended: item.attendedClasses, total: item.totalClasses, source: DataSource.VTOP, syncedAt: new Date() }, update: { attended: item.attendedClasses, total: item.totalClasses, source: DataSource.VTOP, syncedAt: new Date() } });
-        const recordIds = item.records.map(record => record.externalId);
-        if (recordIds.length) await tx.attendanceRecord.deleteMany({ where: { attendanceId: attendance.id, source: DataSource.VTOP, externalId: { notIn: recordIds } } });
-        else await tx.attendanceRecord.deleteMany({ where: { attendanceId: attendance.id, source: DataSource.VTOP } });
-        for (const record of item.records) {
-          await tx.attendanceRecord.upsert({
-            where: { attendanceId_externalId: { attendanceId: attendance.id, externalId: record.externalId } },
-            create: { attendanceId: attendance.id, externalId: record.externalId, classDate: record.date, status: statusMap[record.status], source: DataSource.VTOP },
-            update: { classDate: record.date, status: statusMap[record.status], source: DataSource.VTOP },
-          });
-        }
+        attendanceIds.push(attendance.id);
+        historyRows.push(...item.records.map(record => ({
+          attendanceId: attendance.id,
+          externalId: record.externalId,
+          classDate: record.date,
+          status: statusMap[record.status],
+          source: DataSource.VTOP,
+        })));
       }
+
+      if (attendanceIds.length) await tx.attendanceRecord.deleteMany({ where: { attendanceId: { in: attendanceIds }, source: DataSource.VTOP } });
+      if (historyRows.length) await tx.attendanceRecord.createMany({ data: historyRows });
 
       const staleCourses = await tx.course.findMany({ where: { userId, semesterId: semester.id, source: DataSource.VTOP, externalId: syncedCourseKeys.length ? { notIn: syncedCourseKeys } : { not: null } }, select: { id: true } });
       if (staleCourses.length) await tx.attendance.deleteMany({ where: { courseId: { in: staleCourses.map(course => course.id) } } });

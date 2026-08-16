@@ -64,6 +64,7 @@ describe("normalizeAttendanceResponse", () => {
           { date: "14/08/2026", status: "Present" },
           { date: "2026-08-15", status: "Absent" },
           { date: "16-08-2026", status: "Cancelled" },
+          { date: "17-Aug-2026", status: "Present" },
         ],
       }),
     ]));
@@ -73,6 +74,7 @@ describe("normalizeAttendanceResponse", () => {
       { externalId: "2026-08-14:PRESENT:2", status: "PRESENT" },
       { externalId: "2026-08-15:ABSENT:1", status: "ABSENT" },
       { externalId: "2026-08-16:CANCELLED:1", status: "CANCELLED" },
+      { externalId: "2026-08-17:PRESENT:1", status: "PRESENT" },
     ]);
   });
 

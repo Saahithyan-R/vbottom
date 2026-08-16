@@ -1,6 +1,8 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 
+const CACHE_SCHEMA_VERSION = "v2";
+
 export const CACHE_TAGS = {
   academic: "vbottom-academic-data",
   calendar: "vbottom-calendar-data",
@@ -32,7 +34,7 @@ export function cachedJson<Args extends [string, ...unknown[]], Result>(
     const [userId] = args;
     const cached = unstable_cache(
       async () => JSON.stringify(await loader(...args)),
-      [key, ...args.map(cacheKeyPart)],
+      [CACHE_SCHEMA_VERSION, key, ...args.map(cacheKeyPart)],
       { tags: tags.map((tag) => ownerCacheTag(tag, userId)), revalidate: false },
     );
     return JSON.parse(await cached(), reviveDates) as Result;
