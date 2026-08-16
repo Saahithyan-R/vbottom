@@ -1,0 +1,1 @@
+export default function AssignmentsLoading() { return <div className="animate-pulse space-y-6" aria-label="Loading assignments"><div className="h-10 w-64 rounded-xl bg-black/[0.06]" /><div className="grid gap-6 xl:grid-cols-[1fr_420px]"><div className="h-96 rounded-2xl bg-black/[0.05]" /><div className="h-96 rounded-2xl bg-black/[0.05]" /></div></div>; }

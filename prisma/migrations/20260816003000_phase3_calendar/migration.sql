@@ -1,0 +1,5 @@
+ALTER TABLE "Task"
+ADD COLUMN "dueAllDay" BOOLEAN NOT NULL DEFAULT false;
+
+ALTER TABLE "Goal"
+ADD COLUMN "description" TEXT;

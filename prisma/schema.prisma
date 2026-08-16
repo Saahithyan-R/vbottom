@@ -1,0 +1,449 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DataSource {
+  VTOP
+  USER
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  ON_DUTY
+  CANCELLED
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum AssignmentStatus {
+  UPCOMING
+  SUBMITTED
+  GRADED
+  OVERDUE
+}
+
+enum EventType {
+  PERSONAL
+  UNIVERSITY
+}
+
+enum AcademicEventKind {
+  CAT_1
+  CAT_2
+  FAT
+  HOLIDAY
+  UNIVERSITY_EVENT
+  ACADEMIC_DEADLINE
+  OTHER
+}
+
+model User {
+  id                 String             @id @default(cuid())
+  email              String             @unique
+  passwordHash       String
+  name               String?
+  registrationNumber String?            @unique
+  campus             String?
+  programme          String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  courses            Course[]
+  tasks              Task[]
+  goals              Goal[]
+  personalEvents     PersonalEvent[]
+  meetings           Meeting[]
+  assignments        Assignment[]
+  semesters          Semester[]
+  sessions           Session[]
+  vtopSession        VtopSession?
+  vtopAuthChallenges VtopAuthChallenge[]
+  scheduledClasses   ScheduledClass[]
+  academicSummary    AcademicSummary?
+  grades              Grade[]
+  academicEvents      AcademicEvent[]
+  staff                Staff[]
+  staffCourses         StaffCourse[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RateLimitBucket {
+  id              String   @id
+  count           Int
+  windowStartedAt DateTime
+  expiresAt       DateTime
+  updatedAt       DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
+model VtopSession {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  authorizedId      String
+  semesterId        String?
+  encryptedSession  String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  expiresAt         DateTime
+  lastValidatedAt   DateTime @default(now())
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+}
+
+model VtopAuthChallenge {
+  id               String   @id @default(cuid())
+  userId           String
+  tokenHash        String   @unique
+  encryptedPayload String
+  expiresAt        DateTime
+  createdAt        DateTime @default(now())
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@index([expiresAt])
+}
+
+model Semester {
+  id               String     @id @default(cuid())
+  userId           String
+  externalId       String?
+  name             String
+  term             String
+  year             Int
+  academicPeriod   String?
+  startDate        DateTime?
+  endDate          DateTime?
+  source           DataSource @default(VTOP)
+  sgpa             Decimal?   @db.Decimal(4, 2)
+  cgpa             Decimal?   @db.Decimal(4, 2)
+  creditsEarned    Decimal?   @db.Decimal(6, 1)
+  creditsRequired  Decimal?   @db.Decimal(6, 1)
+  syncedAt         DateTime?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  user             User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses          Course[]
+  scheduledClasses ScheduledClass[]
+  grades           Grade[]
+  assignments      Assignment[]
+  academicEvents   AcademicEvent[]
+  staffCourses     StaffCourse[]
+
+  @@unique([userId, term, year])
+  @@unique([userId, externalId])
+  @@index([userId])
+}
+
+model AcademicSummary {
+  id              String     @id @default(cuid())
+  userId          String     @unique
+  creditsRequired Decimal?   @db.Decimal(6, 1)
+  creditsEarned   Decimal?   @db.Decimal(6, 1)
+  cgpa            Decimal?   @db.Decimal(4, 2)
+  source          DataSource @default(VTOP)
+  syncedAt        DateTime
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Course {
+  id           String       @id @default(cuid())
+  userId       String
+  semesterId   String
+  externalId   String?
+  code         String
+  name         String
+  courseType   String?
+  category     String?
+  credits      Decimal      @db.Decimal(3, 1)
+  facultyName  String?
+  facultyEmail String?
+  slot         String?
+  venue        String?
+  source       DataSource   @default(VTOP)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  semester     Semester     @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  attendance   Attendance?
+  assignments  Assignment[]
+  grades       Grade[]
+  scheduledClasses ScheduledClass[]
+  staffCourses StaffCourse[]
+
+  @@index([userId, semesterId, code])
+  @@unique([userId, semesterId, externalId])
+  @@index([userId, semesterId])
+}
+
+model ScheduledClass {
+  id          String     @id @default(cuid())
+  userId      String
+  semesterId  String
+  courseId    String?
+  providerId  String?
+  identityKey String
+  courseCode  String
+  courseTitle String
+  startsAt    DateTime
+  endsAt      DateTime
+  slot        String?
+  venue       String?
+  facultyName String?
+  courseType  String?
+  source      DataSource @default(VTOP)
+  syncedAt    DateTime   @default(now())
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  semester    Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  course      Course?    @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, semesterId, identityKey])
+  @@index([userId, startsAt])
+  @@index([userId, courseId, startsAt])
+  @@index([semesterId])
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  courseId  String   @unique
+  attended  Int      @default(0)
+  total     Int      @default(0)
+  source    DataSource @default(VTOP)
+  syncedAt  DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  records   AttendanceRecord[]
+}
+
+model AttendanceRecord {
+  id           String           @id @default(cuid())
+  attendanceId String
+  externalId   String?
+  classDate    DateTime
+  status       AttendanceStatus
+  source       DataSource       @default(VTOP)
+  createdAt    DateTime         @default(now())
+  attendance   Attendance       @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+
+  @@unique([attendanceId, externalId])
+  @@index([attendanceId, classDate])
+}
+
+model Task {
+  id          String     @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  dueAt       DateTime?
+  dueAllDay   Boolean    @default(false)
+  status      TaskStatus @default(TODO)
+  priority    Int        @default(0)
+  source      DataSource @default(USER)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, dueAt])
+}
+
+model Goal {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  target      Int      @default(1)
+  progress    Int      @default(0)
+  goalDate    DateTime
+  completedAt DateTime?
+  source      DataSource @default(USER)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, goalDate])
+}
+
+model PersonalEvent {
+  id          String    @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  location    String?
+  type        EventType @default(PERSONAL)
+  source      DataSource @default(USER)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startsAt])
+}
+
+model Meeting {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  location    String?
+  meetingUrl  String?
+  attendees   String[]
+  source      DataSource @default(USER)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startsAt])
+}
+
+model Assignment {
+  id          String           @id @default(cuid())
+  userId      String
+  semesterId  String?
+  courseId    String?
+  externalId  String?
+  identityKey String?
+  title       String
+  description String?
+  dueAt       DateTime?
+  dueAllDay   Boolean          @default(false)
+  submittedAt DateTime?
+  status      AssignmentStatus @default(UPCOMING)
+  source      DataSource       @default(VTOP)
+  syncedAt    DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  semester    Semester?        @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  course      Course?          @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, semesterId, identityKey])
+  @@index([userId, dueAt])
+  @@index([userId, semesterId, source])
+  @@index([courseId])
+}
+
+model AcademicEvent {
+  id          String            @id @default(cuid())
+  userId      String
+  semesterId  String
+  externalId  String?
+  identityKey String
+  title       String
+  description String?
+  startsAt    DateTime
+  endsAt      DateTime?
+  allDay      Boolean           @default(false)
+  kind        AcademicEventKind @default(OTHER)
+  category    String?
+  source      DataSource        @default(VTOP)
+  syncedAt    DateTime
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  semester    Semester          @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, semesterId, identityKey])
+  @@index([userId, startsAt])
+  @@index([userId, semesterId, kind])
+}
+
+model Staff {
+  id          String        @id @default(cuid())
+  userId      String
+  externalId  String?
+  identityKey String
+  name        String
+  email       String?
+  department  String?
+  designation String?
+  source      DataSource    @default(VTOP)
+  syncedAt    DateTime
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses     StaffCourse[]
+
+  @@unique([userId, identityKey])
+  @@index([userId, name])
+}
+
+model StaffCourse {
+  id          String     @id @default(cuid())
+  userId      String
+  staffId     String
+  semesterId  String
+  courseId    String?
+  identityKey String
+  courseCode  String?
+  courseTitle String?
+  source      DataSource @default(VTOP)
+  syncedAt    DateTime
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staff       Staff      @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  semester    Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  course      Course?    @relation(fields: [courseId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, staffId, semesterId, identityKey])
+  @@index([userId, semesterId])
+  @@index([courseId])
+}
+
+model Grade {
+  id          String     @id @default(cuid())
+  userId      String
+  semesterId  String
+  courseId    String
+  externalId  String?
+  identityKey String
+  courseCode  String
+  courseTitle String
+  title       String
+  grade       String?
+  credits     Decimal?   @db.Decimal(3, 1)
+  score       Decimal?   @db.Decimal(6, 2)
+  maxScore    Decimal?   @db.Decimal(6, 2)
+  gradePoint  Decimal?   @db.Decimal(4, 2)
+  source      DataSource @default(VTOP)
+  syncedAt    DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  semester    Semester   @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  course      Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, semesterId, identityKey])
+  @@index([userId, semesterId])
+  @@index([courseId])
+}

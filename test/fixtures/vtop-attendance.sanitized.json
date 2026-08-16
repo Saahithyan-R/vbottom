@@ -1,0 +1,28 @@
+{
+  "attRes": {
+    "semester": {
+      "semesterId": "SANITIZED-SEMESTER-1",
+      "semesterName": "Fall Semester 2026-27"
+    },
+    "attendance": [
+      {
+        "classId": "SANITIZED-CLASS-1",
+        "courseCode": "CSE1001",
+        "courseTitle": "Problem Solving and Programming",
+        "courseType": "Theory",
+        "slotName": "A1",
+        "faculty": "Sanitized Faculty",
+        "attendedClasses": "18",
+        "totalClasses": "20",
+        "attendancePercentage": "90%",
+        "credits": "3",
+        "slotVenue": "ROOM-101",
+        "category": "Programme Core",
+        "viewLink": [
+          { "date": "14/08/2026", "status": "Present" },
+          { "date": "15/08/2026", "status": "Absent" }
+        ]
+      }
+    ]
+  }
+}

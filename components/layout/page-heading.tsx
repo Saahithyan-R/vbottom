@@ -1,0 +1,3 @@
+export function PageHeading({ eyebrow = "Student workspace", title, description, action }: { eyebrow?: string; title: string; description: string; action?: React.ReactNode }) {
+  return <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="eyebrow">{eyebrow}</p><h1 className="mt-1 text-[2rem] font-bold leading-tight tracking-[-0.045em] sm:text-4xl">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-relaxed text-black/50 sm:text-[15px]">{description}</p></div>{action && <div className="flex flex-wrap items-center gap-2">{action}</div>}</div>;
+}
