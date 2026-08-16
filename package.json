@@ -29,6 +29,7 @@
     "verify:phase7:viewports": "tsx scripts/inspect-phase7-viewports.ts",
     "verify:phase8": "tsx scripts/verify-phase8.ts",
     "verify:phase8:auth": "tsx scripts/verify-phase8-auth.ts",
+    "verify:vtop-tls": "tsx scripts/verify-vtop-tls.ts",
     "verify:phase2g": "tsx scripts/verify-phase2b.ts",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",

@@ -1,6 +1,7 @@
 import "server-only";
 import { getCACertificates, setDefaultCACertificates } from "node:tls";
 import { VtopIntegrationError } from "../../types";
+import { SECTIGO_RSA_DOMAIN_VALIDATION_SECURE_SERVER_CA } from "./certificates";
 import type { VtopCookieJar } from "./types";
 
 const preservedCookieNames = new Set(["SERVERID", "cookiesession1", "JSESSIONID"]);
@@ -11,6 +12,7 @@ function configureVerifiedSystemCertificates() {
   setDefaultCACertificates([...new Set([
     ...getCACertificates("default"),
     ...getCACertificates("system"),
+    SECTIGO_RSA_DOMAIN_VALIDATION_SECURE_SERVER_CA,
   ])]);
   systemCertificatesConfigured = true;
 }

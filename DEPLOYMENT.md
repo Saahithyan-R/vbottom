@@ -10,7 +10,7 @@ Configure these as server-only Vercel environment variables. Never prefix them w
 - `AUTH_SECRET`: at least 32 random characters, unique to this application.
 - `SIGNUP_INVITE_CODE`: a private random value of at least 16 characters, shared only with approved users. Registration is capped at 10 accounts.
 - `VTOP_SESSION_ENCRYPTION_KEY`: a base64-encoded, 32-byte AES key, distinct from `AUTH_SECRET`.
-- `VTOP_BASE_URL`: the official VTOP origin (`https://vtop.vit.ac.in`).
+- `VTOP_BASE_URL`: the campus VTOP origin. This Chennai deployment uses `https://vtopcc.vit.ac.in`.
 
 Optional server-only tuning values are `VTOP_PROVIDER`, `VTOP_AUTH_TIMEOUT_MS`, `VTOP_AUTH_CHALLENGE_TTL_SECONDS`, and `VTOP_SESSION_TTL_MINUTES`. `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` are needed only when explicitly running the seed command. The application does not use `VTOP_AUTH_BASE_URL` or configurable endpoint paths.
 
