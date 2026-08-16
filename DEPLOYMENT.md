@@ -8,6 +8,7 @@ Configure these as server-only Vercel environment variables. Never prefix them w
 
 - `DATABASE_URL`: Supabase transaction-pooler connection on port 6543. Use TLS; the app also pins the bundled Supabase CA and enables certificate verification.
 - `AUTH_SECRET`: at least 32 random characters, unique to this application.
+- `SIGNUP_INVITE_CODE`: a private random value of at least 16 characters, shared only with approved users. Registration is capped at 10 accounts.
 - `VTOP_SESSION_ENCRYPTION_KEY`: a base64-encoded, 32-byte AES key, distinct from `AUTH_SECRET`.
 - `VTOP_BASE_URL`: the official VTOP origin (`https://vtop.vit.ac.in`).
 

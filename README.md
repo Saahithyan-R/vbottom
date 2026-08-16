@@ -16,13 +16,13 @@ Attendance, results, academic events, and course-linked faculty are normalized a
 ## Run locally
 
 1. Install Node.js 20.9 or newer and PostgreSQL.
-2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `AUTH_SECRET`, the one-time `ADMIN_*` values, and `VTOP_SESSION_ENCRYPTION_KEY`. Keep the documented `VTOP_BASE_URL`; never place VTOP credentials in environment files. For Supabase migrations, session mode on port 5432 is preferred, though the checked-in pooled migration runner also supports transaction mode.
+2. Copy `.env.example` to `.env` and set `DATABASE_URL`, `AUTH_SECRET`, `SIGNUP_INVITE_CODE`, and `VTOP_SESSION_ENCRYPTION_KEY`. Keep the documented `VTOP_BASE_URL`; never place VTOP credentials in environment files. For Supabase migrations, session mode on port 5432 is preferred, though the checked-in pooled migration runner also supports transaction mode.
 3. Install dependencies with `npm install`.
 4. Generate the Prisma client with `npm run db:generate`.
 5. Apply committed migrations with `npx prisma migrate deploy`. For a Supabase pooled connection whose native Prisma migration engine cannot negotiate TLS, use `npm run db:migrate:pooled`.
-6. Create or update the bootstrap account with `npm run db:seed`, then remove `ADMIN_PASSWORD` from `.env`.
+6. Optionally create or update a bootstrap account with `npm run db:seed`, then remove `ADMIN_PASSWORD` from `.env`. Otherwise, create an account from `/signup` with the server-only invitation code. Registration stops automatically at 10 accounts.
 7. Start the development server with `npm run dev`.
-8. Open `http://localhost:3000` and sign in with the bootstrap account.
+8. Open `http://localhost:3000` and sign in, or use the **Create one** link to register with the invitation code.
 
 For a production verification, run `npm run typecheck` followed by `npm run build` and `npm start`.
 
